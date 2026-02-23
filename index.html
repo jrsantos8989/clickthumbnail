@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor ClickThumbnail</title>
+    <!-- Biblioteca Fabric.js (O motor do editor) -->
+    <script src="https://cdnjs.cloudflare.com"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; display: flex; height: 100vh; margin: 0; }
+        .sidebar { width: 300px; background: #fff; padding: 20px; box-shadow: 2px 0 10px rgba(0,0,0,0.1); display: flex; flex-direction: column; gap: 15px; }
+        .main { flex: 1; display: flex; align-items: center; justify-content: center; overflow: auto; background: #ddd; }
+        canvas { box-shadow: 0 0 20px rgba(0,0,0,0.3); background: #fff; }
+        h2 { font-size: 20px; color: #333; margin-top: 0; }
+        label { font-size: 13px; color: #666; font-weight: bold; }
+        input, button { width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; box-sizing: border-box; }
+        button { background: #007bff; color: white; border: none; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        button:hover { background: #0056b3; }
+        .btn-add { background: #6f42c1; }
+        .btn-add:hover { background: #59359a; }
+        .btn-download { background: #28a745; margin-top: auto; }
+        .btn-download:hover { background: #218838; }
+        hr { border: 0; border-top: 1px solid #eee; width: 100%; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <h2>⚙️ Configurações</h2>
+    
+    <label>Tamanho da Arte (Largura x Altura)</label>
+    <div style="display: flex; gap: 10px;">
+        <input type="number" id="canvas-w" value="800" title="Largura">
+        <input type="number" id="canvas-h" value="450" title="Altura">
+    </div>
+    <button onclick="ajustarTamanho()">📐 Aplicar Tamanho</button>
+
+    <hr>
+
+    <button class="btn-add" onclick="addTexto()">✍️ Adicionar Texto</button>
+    
+    <label>Cor do Elemento</label>
+    <input type="color" id="colorPicker" value="#000000" oninput="mudarCor(this.value)">
+
+    <label>Subir Imagem ou Vetor (SVG)</label>
+    <input type="file" id="fileUpload" accept="image/*,.svg" onchange="uploadImagem(event)">
+
+    <button class="btn-download" onclick="baixar()">📥 Baixar PNG</button>
+</div>
+
+<div class="main">
+    <canvas id="canvas"></canvas>
+</div>
+
+<script>
+    // Inicializa o Editor
+    const canvas = new fabric.Canvas('canvas', {
+        backgroundColor: '#ffffff',
+        preserveDrawingBuffer: true // Permite tirar a "foto" para o download
+    });
+
+    // Ajusta o tamanho da tela
+    function ajustarTamanho() {
+        const w = document.getElementById('canvas-w').value;
+        const h = document.getElementById('canvas-h').value;
+        canvas.setWidth(w);
+        canvas.setHeight(h);
+        canvas.renderAll();
+    }
+    ajustarTamanho();
+
+    // Adiciona Texto que pode ser editado clicando 2x
+    function addTexto() {
+        const texto = new fabric.IText('Edite este texto', {
+            left: 50,
+            top: 50,
+            fontSize: 30,
+            fill: '#000000'
+        });
+        canvas.add(texto);
+        canvas.setActiveObject(texto);
+    }
+
+    // Muda a cor do texto ou vetor selecionado
+    function mudarCor(cor) {
+        const obj = canvas.getActiveObject();
+        if (obj) {
+            obj.set('fill', cor);
+            canvas.renderAll();
+        }
+    }
+
+    // Carrega arquivos do seu computador
+    function uploadImagem(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(f) {
+            const data = f.target.result;
+            
+            // Se for arquivo SVG (Vetor)
+            if (file.type.includes('svg')) {
+                fabric.loadSVGFromString(data, function(objects, options) {
+                    const obj = fabric.util.groupSVGElements(objects, options);
+                    obj.scaleToWidth(200);
+                    canvas.add(obj).centerObject(obj).renderAll();
+                });
+            } else {
+                // Se for PNG ou JPG comum
+                fabric.Image.fromURL(data, function(img) {
+                    img.scaleToWidth(250);
+                    canvas.add(img).centerObject(img).renderAll();
+                });
+            }
+        };
+        reader.readAsDataURL(file);
+    }
+
+    // Gera o arquivo final para o cliente
+    function baixar() {
+        // Remove a seleção para não aparecer as bordas no download
+        canvas.discardActiveObject().renderAll();
+        
+        const dataURL = canvas.toDataURL({
+            format: 'png',
+            quality: 1
+        });
+        
+        const link = document.createElement('a');
+        link.download = 'minha-arte-clickthumbnail.png';
+        link.href = dataURL;
+        link.click();
+    }
+</script>
+
+</body>
+</html>
